@@ -4,3 +4,4 @@
 __pycache__/
 /output/*
 /optuna_vad.db
+/models/age/*

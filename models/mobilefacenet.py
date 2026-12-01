@@ -79,7 +79,7 @@ class MobileFaceNet(Model):
     input_channel = 64
     last_channel = 512
 
-    def __init__(self, num_outputs: int = 1, num_channels: int = 1, width_mult: float = 1.0, inverted_residual_setting=None, round_nearest: int = 8, dropout_rate: float = 0.3, freezed: bool = False):
+    def __init__(self, num_outputs: int = 1, num_channels: int = 1, width_mult: float = 1.0, inverted_residual_setting=None, round_nearest: int = 8, dropout_rate: float = 0.3, freezed: bool = False, obj: str = "VAD") -> None:
         self.width_mult = width_mult
         self.inverted_residual_setting = inverted_residual_setting
         self.round_nearest = round_nearest

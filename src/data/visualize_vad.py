@@ -20,6 +20,12 @@ def load_splits(data_dir: Path, dataset_name: str, age_suffix: str | None = None
 
         df = pd.read_csv(filepath)
         df["Split"] = split.capitalize()
+        if "Valence" in df.columns:
+            df["Valence"] = pd.to_numeric(df["Valence"], errors="coerce")/df["Valence"].max()
+        if "Arousal" in df.columns:
+            df["Arousal"] = pd.to_numeric(df["Arousal"], errors="coerce")/df["Arousal"].max()
+        if "Dominance" in df.columns:
+            df["Dominance"] = pd.to_numeric(df["Dominance"], errors="coerce")/df["Dominance"].max()
         dfs.append(df)
 
     if not dfs:
@@ -141,7 +147,7 @@ def print_summary_stats(df: pd.DataFrame):
 def main():
     parser = argparse.ArgumentParser(description="Visualize VAD distributions across train/val/test splits.")
     parser.add_argument("--data_dir", type=str, default="./data", help="Directory containing split CSVs")
-    parser.add_argument("--dataset", type=str, required=True, choices=["afew", "emotic", "heco"], help="Dataset to visualize")
+    parser.add_argument("--dataset", type=str, required=True, choices=["afew", "emotic", "heco", "fer", "emotic-child", "fer-child", "heco-child", "all"], help="Dataset to visualize")
     parser.add_argument("--target_age", type=str, default=None, choices=["child", "adult"], help="Age suffix filter if applicable")
     parser.add_argument("--save_dir", type=str, default=None, help="Directory to save generated plot images")
 
@@ -150,16 +156,27 @@ def main():
     save_path = Path(args.save_dir) if args.save_dir else Path("./output/data")
     save_path.mkdir(parents=True, exist_ok=True)
 
-    df = load_splits(data_path, args.dataset, age_suffix=args.target_age)
-    
-    dataset_title = f"{args.dataset.upper()}-{args.target_age.upper()}" if args.target_age else args.dataset.upper()
-    print_summary_stats(df)
+    if args.dataset == "all":
+        datasets_to_process = ["afew", "emotic", "heco", "fer", "emotic-child", "fer-child", "heco-child"]
+    else:
+        datasets_to_process = [args.dataset]
 
-    # 1. Plot 1D Overlaid Density (Immediate split alignment check)
-    plot_1d_density_comparison(df, dataset_title, save_path=save_path)
+    for dataset in datasets_to_process:
+        print(f"\nProcessing dataset: {dataset} (Age suffix: {args.target_age})")
+        try:
+            df = load_splits(data_path, dataset, age_suffix=args.target_age)
+        except FileNotFoundError as e:
+            print(f"Error: {e}")
+            continue
 
-    # 2. Plot Pairwise 2D Matrix (Replaces hard-to-read 3D scatter)
-    plot_pairwise_2d_matrix(df, dataset_title, save_path=save_path)
+        dataset_title = f"{dataset.upper()}-{args.target_age.upper()}" if args.target_age else dataset.upper()
+        print_summary_stats(df)
+
+        # 1. Plot 1D Overlaid Density (Immediate split alignment check)
+        plot_1d_density_comparison(df, dataset_title, save_path=save_path)
+
+        # 2. Plot Pairwise 2D Matrix (Replaces hard-to-read 3D scatter)
+        plot_pairwise_2d_matrix(df, dataset_title, save_path=save_path)
 
 
 if __name__ == "__main__":

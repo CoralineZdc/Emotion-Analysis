@@ -6,8 +6,8 @@ from models import Model, RegressionHead
 
 
 class ResNetRegression(Model):
-    def __init__(self, model_name: str = "resnet18", num_channels: int = 1, num_outputs: int = 1, dropout_rate: float = 0.0, freezed: bool = False):
-        super().__init__(model_name=model_name, num_channels=num_channels, num_outputs=num_outputs, dropout_rate=dropout_rate, freezed=freezed)
+    def __init__(self, model_name: str = "resnet18", num_channels: int = 1, num_outputs: int = 1, dropout_rate: float = 0.0, freezed: bool = False, obj: str = "VAD"):
+        super().__init__(model_name=model_name, num_channels=num_channels, num_outputs=num_outputs, dropout_rate=dropout_rate, freezed=freezed, obj=obj)
         self.model_name = model_name
 
     def initialize_backbone(self):
@@ -34,7 +34,7 @@ class ResNetRegression(Model):
         out_features = self.num_outputs
 
         self.backbone.fc = nn.Identity()  # Remove the original fully connected layer
-        self.head =  RegressionHead(in_features, hidden_features, out_features, self.dropout_rate)
+        self.head =  RegressionHead(in_features, hidden_features, out_features, self.dropout_rate, self.obj)
 
 
 if __name__ == "__main__":

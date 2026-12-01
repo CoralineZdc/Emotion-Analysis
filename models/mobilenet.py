@@ -5,8 +5,8 @@ from torchvision import models
 from models import Model, RegressionHead
 
 class MobileNet(Model):
-    def __init__(self, num_channels: int = 1, num_outputs: int = 1, dropout_rate: float = 0.3, freezed: bool = False):
-        super().__init__(model_name="mobilenet", num_channels=num_channels, num_outputs=num_outputs, dropout_rate=dropout_rate, freezed=freezed)
+    def __init__(self, num_channels: int = 1, num_outputs: int = 1, dropout_rate: float = 0.3, freezed: bool = False, obj: str = "VAD"):
+        super().__init__(model_name="mobilenet", num_channels=num_channels, num_outputs=num_outputs, dropout_rate=dropout_rate, freezed=freezed, obj=obj)
 
     def initialize_backbone(self):
         # Initialize MobileNet backbone
@@ -19,7 +19,7 @@ class MobileNet(Model):
         in_features = self.backbone.classifier[1].in_features
 
         self.backbone.classifier = nn.Identity()  # Remove the original fully connected layer
-        self.head = RegressionHead(in_features, 128, self.num_outputs, self.dropout_rate)
+        self.head = RegressionHead(in_features, 128, self.num_outputs, self.dropout_rate, self.obj)
 
 
 if __name__ == "__main__":

@@ -175,7 +175,8 @@ def load_model(
         num_outputs: int = 1, 
         dropout_rate: float = 0.3, 
         freezed: bool = False,
-        display: bool = True
+        display: bool = True,
+        obj: str = "VAD"
     ) -> torch.nn.Module:
     """
     Instantiate a model based on the specified architecture and parameters.
@@ -187,6 +188,7 @@ def load_model(
         dropout_rate: Dropout rate for the model.
         freezed: Whether to freeze the model's parameters.
         display: Whether to display model information.
+        obj: The type of object to predict (e.g., "VAD" or "Age").
     Returns:
         The instantiated model.
     """
@@ -209,6 +211,7 @@ def load_model(
         "num_outputs": num_outputs,
         "dropout_rate": dropout_rate,
         "freezed": freezed,
+        "obj": obj
     }
     if base_name in ["resnet", "vgg"]:
         kwargs["model_name"] = model_name

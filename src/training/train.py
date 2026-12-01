@@ -327,7 +327,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output_dir", type=str, default="output", help="Directory to save logs and checkpoints (default: outputs)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")
-    parser.add_argument("--dataset", type=str, default="fer", choices=["fer", "caers", "afew", "emotic", "emotic-child", "heco"], help="Dataset to use for training and evaluation (default: fer)")
+    parser.add_argument("--dataset", type=str, default="fer", choices=["fer", "fer-child", "afew", "emotic", "emotic-child", "heco", "heco-child", "fused"], help="Dataset to use for training and evaluation (default: fer)")
     parser.add_argument("--input_size", type=int, default=112, help="Image spatial resolution (default: 112)")
     parser.add_argument("--num_workers", type=int, default=4, help="DataLoader subprocess workers (default: 4)")
     parser.add_argument("--early_stopping_patience", type=int, default=20, help="Number of epochs with no improvement after which training will be stopped (default: 20)")
@@ -358,6 +358,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Main entry point for training execution."""
     opt = build_parser().parse_args()
     run_training(opt)
+
+if __name__ == "__main__":
+    main()

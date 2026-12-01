@@ -303,7 +303,7 @@ def main():
     # Mode selection for Optuna hyperparameter search
     parser.add_argument("--n_trials", type=int, default=30, help="Number of Optuna trials")
     parser.add_argument("--optuna_seed", type=int, default=42, help="Random seed for reproducibility")
-    parser.add_argument("--study_name", type=str, default="vad_hyperparameter_tune")
+    parser.add_argument("--study_name", type=str, default="vad_hpo", help="Name of the Optuna study")
     parser.add_argument("--storage", type=str, default="sqlite:///optuna_vad.db")
     parser.add_argument("--log_dir", type=str, default="./output/optuna_logs")
     parser.add_argument("--resume_study", action="store_true", help="Resume an existing Optuna study if it exists")

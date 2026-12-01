@@ -6,8 +6,9 @@ from abc import ABC, abstractmethod
 import torch
 
 class Model(nn.Module, ABC):
+    """Base class for all model architectures."""
 
-    def __init__(self, model_name: str, num_channels: int = 3, num_outputs: int = 1, dropout_rate: float = 0.3, freezed: bool = False):
+    def __init__(self, model_name: str, num_channels: int = 3, num_outputs: int = 1, dropout_rate: float = 0.3, freezed: bool = False, obj: str = "VAD"):
         """
         Initializes the Model class.
         
@@ -24,6 +25,7 @@ class Model(nn.Module, ABC):
         self.num_outputs = num_outputs
         self.dropout_rate = dropout_rate
         self.freezed = freezed
+        self.obj = obj
 
         self.backbone = self.initialize_backbone()
         self.set_classifier()
@@ -64,19 +66,31 @@ class Model(nn.Module, ABC):
         return self.head(x)
 
 
-class RegressionHead(nn.Module):
-    def __init__(self, in_features, hidden_features, out_features, dropout_rate):
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Linear(in_features, hidden_features),
-            nn.BatchNorm1d(hidden_features),
-            nn.ReLU(),
-            nn.Dropout(dropout_rate),
-            nn.Linear(hidden_features, out_features), 
-        )
+class RegressionHead(nn.Sequential):
+    def __init__(self, in_features, hidden_features, out_features, dropout_rate, obj: str = "VAD"):
+        self.obj = obj
+        if obj == "VAD":
+            super().__init__(
+                nn.Linear(in_features, hidden_features),
+                nn.BatchNorm1d(hidden_features),
+                nn.ReLU(),
+                nn.Dropout(dropout_rate),
+                nn.Linear(hidden_features, out_features), 
+            )
 
-        nn.init.xavier_uniform_(self.net[-1].weight)
-        nn.init.constant_(self.net[-1].bias, 0.0)
+
+            nn.init.xavier_uniform_(self[-1].weight)
+            nn.init.constant_(self[-1].bias, 0.0)
+        elif obj == "Age":
+            super().__init__(
+            nn.Dropout(dropout_rate),
+            nn.Linear(in_features, hidden_features),
+            nn.SiLU(inplace=True),
+            nn.Dropout(dropout_rate),
+            nn.Linear(hidden_features, out_features)
+        )
+        else:
+            raise ValueError("Unsupported object type. Please choose 'VAD' or 'Age'.")
 
     def forward(self, x):
-        return 1.1 * torch.tanh(self.net(x))
+        return 1.1 * torch.tanh(super().forward(x)) if self.obj == "VAD" else super().forward(x)

@@ -6,8 +6,8 @@ from torchvision import models
 from models import Model, RegressionHead
 
 class VGGRegression(Model):
-    def __init__(self, model_name: str = "vgg16", num_channels: int = 3, num_outputs: int = 1, dropout_rate: float = 0.3, freezed: bool = False):
-        super().__init__(model_name=model_name, num_channels=num_channels, num_outputs=num_outputs, dropout_rate=dropout_rate, freezed=freezed)
+    def __init__(self, model_name: str = "vgg16", num_channels: int = 3, num_outputs: int = 1, dropout_rate: float = 0.3, freezed: bool = False, obj: str = "VAD"):
+        super().__init__(model_name=model_name, num_channels=num_channels, num_outputs=num_outputs, dropout_rate=dropout_rate, freezed=freezed, obj=obj)
 
     def initialize_backbone(self):
         MODELS = {
@@ -33,7 +33,7 @@ class VGGRegression(Model):
         out_features = self.num_outputs
 
         self.backbone.classifier[6] = nn.Identity()  # Remove the original fully connected layer
-        self.head = RegressionHead(in_features, hidden_features, out_features, self.dropout_rate)
+        self.head = RegressionHead(in_features, hidden_features, out_features, self.dropout_rate, self.obj)
 
 
 if __name__ == "__main__":

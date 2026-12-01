@@ -13,18 +13,17 @@ python -m pip install -r requirements.txt
 
 ### Preprocess datasets
 
-Preprocessing pipeline for AFEW, Emotic and HECO datasets. Refercences, download links and licences are given in the [Datasets](#datasets) section.
-Datasets will be saved in /data/{split}_{dataset}.csv .
+Converts raw or split emotion datasets (`AFEW-VA`, `EMOTIC`, `HECO`, `FER`) into standardized split CSVs (`{split}-{dataset}.csv` or `{split}-{dataset}-{age}.csv`), optionally filters by age group using a cascaded age model, and fuses multiple datasets into `{split}-fused.csv` with outlier-trimmed `[-1, 1]` normalization.
 
 ```bash
-python -m src.data.preprocess
+python -m preprocess_dataset
 ```
 
 Options:
 
 ```bash
   -h, --help            show this help message and exit
-  --dataset {afew,emotic,heco,all}
+  --dataset {afew,emotic,heco,fer,fused,all}
                         Dataset to preprocess
   --data_dir DATA_DIR   Root path to input dataset directory
   --output_dir OUTPUT_DIR
@@ -35,11 +34,13 @@ Options:
                         Filter samples by target age group
   --include_extra       Include EMOTIC extra training data
   --no_resplit          Disable forced-resplitting of dataset and retain original splits if available
+  --trim_k TRIM_K       Number of min/max outliers to omit per end when computing bounds
+  --no_normalize        Disable scaling VAD columns to [-1, 1] during fusion
 ```
 
 ### Visualize dataset VAD distribution
 
-Visualize Valece, Arousal and eventually Dominance isolated and pairwise distribution across splits.
+Generates 1D density plots and 2D pairwise projections (Valence vs Arousal, and Dominance when present) across Train, Val, and Test splits, and prints split summary statistics.
 
 ```bash
 python -m src.data.visualize_vad
@@ -50,7 +51,7 @@ Options:
 ```bash
   -h, --help            show this help message and exit
   --data_dir DATA_DIR   Directory containing split CSVs
-  --dataset {afew,emotic,heco}
+  --dataset {afew,emotic,heco,fer,emotic-child,fer-child,heco-child,all}
                         Dataset to visualize
   --target_age {child,adult}
                         Age suffix filter if applicable
@@ -63,7 +64,7 @@ Pipeline for training models from /models on datasets in /data.
 When saved, the weights which gave the best performances can be found in /output/{model}/seed{seed}_dataset-{dataset}_{dataaug if data augmentation enabled}_criterion-{criterion}_{CCCweight{CCC weight} if criterion = "combined"}_V{V weight}_A{A weight}_D{D weight}_opt-{optimizer}_lr{learning}_backboneLRscale{backbone learning rate scale}_bs{batch size}_dropout{dropout rate}/best_model_state.pth .
 
 ```bash
-python -m src.training.train
+python -m train
 ```
 
 #### Execution parameters
@@ -87,7 +88,7 @@ python -m src.training.train
 #### Dataset parameters
 
 ```bash
-  --dataset {fer,caers,afew,emotic,emotic-child,heco}
+  --dataset {fer,fer-child,afew,emotic,emotic-child,heco,heco-child,fused}
                         Dataset to use for training and evaluation (default: fer)
   --input_size INPUT_SIZE
                         Image spatial resolution (default: 112)
@@ -99,16 +100,16 @@ python -m src.training.train
 
 ```bash
   --model {vgg11,vgg13,vgg16,vgg19,resnet18,resnet34,resnet50,efficientnet,mobilenet,mobilefacenet}
+                        Model architecture to use (default: vgg16)
   --pretrained          Use pre-trained weights (default: False)
   --weights_source {imagenet,custom}
                         Source of pre-trained weights (default: imagenet)
   --freezed             Freeze the convolutional layers of the model (default: False)
-                        Model architecture to use (default: vgg16)
   --unfreeze_epoch UNFREEZE_EPOCH
+                        Epoch at which to unfreeze frozen backbone (-1 disables mid-training unfreeze)
   --head_lr HEAD_LR     Learning rate for the optimizer head (default: 1e-4)
   --backbone_lr BACKBONE_LR
                         Learning rate for the optimizer backbone (default: 1.0)
-                        Epoch at which to unfreeze frozen backbone (-1 disables mid-training unfreeze)
   --dropout_rate DROPOUT_RATE
                         Dropout rate for the regression head (default: 0.5)
 ```
@@ -121,6 +122,7 @@ python -m src.training.train
   --VAD_weights VAD_WEIGHTS
                         Weights for the VAD loss (default: "1.0, 1.0, 1.0")
   --ccc_weight CCC_WEIGHT
+                        Weight for the CCC loss (default: 0.5)
   --optimizer {adam,sgd,adamw}
                         Optimizer to use for training (default: sgd)
   --max_grad_norm MAX_GRAD_NORM
@@ -130,7 +132,6 @@ python -m src.training.train
 #### Scheduler parameters
 
 ```bash
-                        Weight for the CCC loss (default: 0.5)
   --scheduler {reduce_on_plateau,cosine_annealing}
                         Learning rate scheduler to use (default: reduce_on_plateau)
   --lr_factor LR_FACTOR
@@ -152,7 +153,7 @@ python -m src.training.train
 Script to evaluate models trained with the pipeline above on the test dataset.
 
 ```bash  
-python -m src.evaluation.test
+python -m test
 ```
 
 Options:
@@ -183,10 +184,13 @@ Options:
 
 ### Run hyperparameter optimization using optuna
 
-Runs Hyperparameter Optimization with Optuna on desired model and dataset.
+Runs an Optuna study (TPESampler + optional HyperbandPruner or MedianPruner) over model, optimizer, scheduler, learning rate, regularization, and VAD loss weights, logging trials to SQLite and logs to CSV.
+By default, setup_params() sets opt.no_model_save = True and opt.use_amp = True during HPO trials to save disk space and speed up search
+Any CLI argument explicitly passed on the command line (such as --dataset or --model) is fixed for all trials rather than sampled from --range_*.
+Without --resume_study, an existing study with the same full_study_name and its trial CSV will be deleted/overwritten
 
 ```bash
-python -m src.training.optuna_search
+python -m run_HPO
 ```
 
 #### Study definition parameters
